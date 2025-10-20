@@ -21,6 +21,7 @@ classdef WIOC_RVFL
         Hkv     % Pseudoinverse matrix from the previous iteration
         Hk
         N
+        m
         Output
         nB = 1 % how many node need to be added in the network in one loop
         verbose = 1 % display frequency
@@ -31,6 +32,7 @@ classdef WIOC_RVFL
         r_k % cost-sensitive step size
         r_ok
         r_time % iteration number of cost-sensitive learning for each added node
+        Flag_DL %if Flag_DL=1 RVFL else RVFLwoDL
         Q
         p
     end
@@ -41,6 +43,7 @@ classdef WIOC_RVFL
             format long; 
             obj.t=[];
             obj.rl=1000;
+            obj.Flag_DL=0; %%RVFL OR RVFLwoDL
             obj.r_k=1.0001;
             obj.r_time=10;
             obj.r_verbose=1;
@@ -177,7 +180,11 @@ classdef WIOC_RVFL
         
         %% ComputeBeta
         function [obj, Beta] = ComputeBeta(obj, H, T)
-            obj.Hkv= (H'*H+eye(obj.L)*obj.rl)\H';
+            if obj.Flag_DL == 1
+                obj.Hkv= (H'*H+eye(obj.L+obj.m)*obj.rl)\H';
+            else
+                obj.Hkv= (H'*H+eye(obj.L)*obj.rl)\H';
+            end
             Beta = obj.Hkv*T;
             obj.Beta = Beta;
         end             
@@ -222,7 +229,7 @@ classdef WIOC_RVFL
             E = T;
             Error =  Tools.RMSE(E);            
             Rate = 0;
-            [obj.N,~] = size(X);
+            [obj.N,obj.m] = size(X);
             obj.Hk=zeros(obj.N,obj.N);
             obj.Hkv=zeros(obj.N,obj.N);
             disp(obj.Name);
@@ -279,6 +286,9 @@ classdef WIOC_RVFL
         %% Output Matrix of hidden layer
         function H = GetH(obj, X)
             H =  obj.ActivationFun(X);
+            if obj.Flag_DL == 1
+                H = [X H];
+            end
         end
         % Sigmoid function
         function H = ActivationFun(obj, X)
